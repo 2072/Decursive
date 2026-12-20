@@ -409,13 +409,32 @@ Active no case version:
             local knownSIDCount = 0;
             local result = ""
 
+            local knownSIDsToType = DC.KNOWN_SIDS_to_TYPES
+
             if not DC.RESTRICTED_AURAS then return "N/A (not RESTRICTED_AURAS)" end
 
             if D.db and D.db.global and type(D.db.global.t_SpellIDsSoundReg) == "table" then
-                for _ in pairs(D.db.global.t_SpellIDsSoundReg) do
+                local newDiscoveredSpells = {}
+
+                for sid, t in pairs(D.db.global.t_SpellIDsSoundReg) do
                     knownSIDCount = knownSIDCount + 1;
+
+                    -- log the spell if we do not know it or if it's missclassified
+                    if not knownSIDsToType[sid] or knownSIDsToType[sid] ~= t.spellType then
+
+                        if not newDiscoveredSpells[t.spellType] then
+                            newDiscoveredSpells[t.spellType] = {}
+                        end
+
+                        newDiscoveredSpells[t.spellType][#newDiscoveredSpells[t.spellType] + 1] = knownSIDsToType[sid] and sid or -sid
+                    end
                 end
-                return ("Extra Spell IDs registered for sound: %d"):format(knownSIDCount)
+
+                local allAddedSpells = D:tAsString(newDiscoveredSpells)
+
+                local byType = {}
+
+                return ("Discovered Spell IDs registered for sound #: %d\nExtra or missclasified by type: %s"):format(knownSIDCount, allAddedSpells)
             else
                 return "D.db.global.t_SpellIDsSoundReg not available or not a table"
             end

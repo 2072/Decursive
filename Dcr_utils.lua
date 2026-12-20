@@ -335,24 +335,84 @@ do
         end
     end
 
-    function D:tAsString(t, indent) -- debugging function
-        if type(t) ~= 'table' then
-            return tostring(t)
+    -- Returns true if t is a non-empty integer-indexed and gapless array.
+    local function isDenseArray(t, allowZero)
+        local count = 0
+        local minKey, maxKey = math.huge, -math.huge
+
+        for k in pairs(t) do
+            if canaccessvalue and not canaccessvalue(k) then
+                return false
+            end
+            if type(k) ~= "number" or k % 1 ~= 0 then
+                return false
+            end
+            if allowZero then
+                if k < 0 then return false end
+            else
+                if k < 1 then return false end
+            end
+
+            count = count + 1
+            if k < minKey then minKey = k end
+            if k > maxKey then maxKey = k end
         end
 
-        if indent == nil then
-            indent = "  ";
+        if count == 0 then
+            return false
         end
 
-        local s = "\n" .. indent .. "{" .. "\n"
+        local expectedMin = allowZero and minKey or 1
+        if not allowZero and minKey ~= 1 then
+            return false
+        end
 
-        for k,v in pairs(t) do
-            s = s .. indent .. indent .. ("[%s] = [%s],\n"):format(
-            asStringWith(k, tostring, "secret K"),
-            asStringWith(v, function(x) return self:tAsString(x, indent .. "  ")  end, "secret V")
+        return (maxKey - expectedMin + 1) == count
+    end
+
+    function D:tAsString(t, indent, seen) -- debugging function
+        if type(t) ~= "table" then
+            return asStringWith(t, tostring, "secret")
+        end
+
+        seen = seen or {}
+        if seen[t] then
+            return "<cycle:" .. tostring(t) .. ">"
+        end
+        seen[t] = true
+
+        indent = indent or "  "
+        local childIndent = indent .. "  "
+
+        local function formatValue(v)
+            return asStringWith(
+                v,
+                function(x) return self:tAsString(x, childIndent, seen) end,
+                "secret V"
             )
         end
-        return s .. indent .. "}"
+
+        local result
+        if isDenseArray(t, false) then
+            local parts = {}
+            local n = #t
+            for i = 1, n do
+                parts[i] = formatValue(t[i])
+            end
+            result = "[" .. table.concat(parts, ", ") .. "]"
+        else
+            local lines = { "\n" .. indent .. "{" }
+            for k, v in pairs(t) do
+                local kStr = asStringWith(k, tostring, "secret K")
+                local vStr = formatValue(v)
+                lines[#lines + 1] = childIndent .. ("[%s] = [%s],"):format(kStr, vStr)
+            end
+            lines[#lines + 1] = indent .. "}"
+            result = table.concat(lines, "\n")
+        end
+
+        seen[t] = nil
+        return result
     end
 end
 
