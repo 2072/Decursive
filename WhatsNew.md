@@ -1,5 +1,14 @@
-Decursive 2.9.0-RC5
+Decursive 2.9.0-RC6
 ===================
+
+Decursive 2.9.0-RC6 (2026-12-20)
+--------------------------------
+
+- Fix Blizzard Click Casting hijacking MUF clicks (Thanks to Zacker2610)
+
+- Forever: add all debuffs types for sound registration (experimental...).
+
+- Forever/Midnight: Dump discovered spell ids registered for sound by types in `/dcrdiag` output.
 
 
 Decursive 2.9.0-RC5 (2026-11-23)
@@ -8,7 +17,7 @@ Decursive 2.9.0-RC5 (2026-11-23)
 Forever and Midnight:
 
 - MUFs tooltips: show the first player dispellable debuff in an adjacent
-  tooltip to existing one.
+  tooltip to the existing one.
 
 - Improve sound registration memory usage.
 
